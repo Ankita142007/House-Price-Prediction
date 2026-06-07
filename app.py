@@ -3,18 +3,20 @@ import pandas as pd
 import numpy as np
 import joblib
 
+# ---------------- UI ----------------
+st.set_page_config(page_title="House Price Prediction", layout="centered")
 
-st.set_page_config(page_title="House Price Predictor", layout="centered")
+st.title("🏡 California House Price Prediction App")
+st.write("Machine Learning model to predict house prices based on user inputs.")
 
-st.title("🏡 California House Price Prediction")
-st.write("Machine Learning App using Streamlit + Random Forest Model")
-
-
+# ---------------- Load model + features ----------------
 @st.cache_resource
 def load_model():
-    return joblib.load("model.pkl")
+    model = joblib.load("model.pkl")
+    features = joblib.load("features.pkl")
+    return model, features
 
-model = load_model()
+model, features = load_model()
 
 # ---------------- Inputs ----------------
 longitude = st.number_input("Longitude")
@@ -34,9 +36,11 @@ ocean = st.selectbox(
 # ---------------- Prediction ----------------
 if st.button("Predict Price"):
 
+    # Feature engineering
     bedroom_ratio = total_bedrooms / total_rooms if total_rooms else 0
     rooms_per_household = total_rooms / households if households else 0
 
+    # Base data
     data = {
         "longitude": longitude,
         "latitude": latitude,
@@ -55,19 +59,25 @@ if st.button("Predict Price"):
         "NEAR OCEAN": 0
     }
 
+    # One-hot encoding
     data[ocean] = 1
 
+    # Convert to DataFrame
     df = pd.DataFrame([data])
 
+    # 🔥 CRITICAL FIX: match training features exactly
+    df = df.reindex(columns=features, fill_value=0)
+
+    # Prediction
     prediction = model.predict(df)
 
     st.success(f"🏠 Predicted House Price: ${prediction[0]:,.2f}")
 
-# ---------------- About Section ----------------
+# ---------------- About ----------------
 st.subheader("📌 About This Project")
 st.write("""
-- Machine Learning Model: Random Forest / Regression
+- ML Model: Regression / Random Forest
 - Dataset: California Housing Dataset
-- Features: Location, income, population, rooms
+- Features: Location, income, rooms, population
 - Output: House price prediction
 """)
