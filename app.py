@@ -1,12 +1,22 @@
 import streamlit as st
 import pandas as pd
-import pickle
+import numpy as np
+import joblib
 
-# Load model
-model = pickle.load(open("house_price_model.pkl", "rb"))
 
-st.title("California House Price Prediction")
+st.set_page_config(page_title="House Price Predictor", layout="centered")
 
+st.title("🏡 California House Price Prediction")
+st.write("Machine Learning App using Streamlit + Random Forest Model")
+
+
+@st.cache_resource
+def load_model():
+    return joblib.load("model.pkl")
+
+model = load_model()
+
+# ---------------- Inputs ----------------
 longitude = st.number_input("Longitude")
 latitude = st.number_input("Latitude")
 housing_median_age = st.number_input("Housing Median Age")
@@ -21,10 +31,11 @@ ocean = st.selectbox(
     ["<1H OCEAN", "INLAND", "ISLAND", "NEAR BAY", "NEAR OCEAN"]
 )
 
-if st.button("Predict"):
+# ---------------- Prediction ----------------
+if st.button("Predict Price"):
 
     bedroom_ratio = total_bedrooms / total_rooms if total_rooms else 0
-    households_rooms = total_rooms / households if households else 0
+    rooms_per_household = total_rooms / households if households else 0
 
     data = {
         "longitude": longitude,
@@ -35,13 +46,13 @@ if st.button("Predict"):
         "population": population,
         "households": households,
         "median_income": median_income,
+        "bedroom_ratio": bedroom_ratio,
+        "rooms_per_household": rooms_per_household,
         "<1H OCEAN": 0,
         "INLAND": 0,
         "ISLAND": 0,
         "NEAR BAY": 0,
-        "NEAR OCEAN": 0,
-        "bedroom_ratio": bedroom_ratio,
-        "households_rooms": households_rooms
+        "NEAR OCEAN": 0
     }
 
     data[ocean] = 1
@@ -50,4 +61,13 @@ if st.button("Predict"):
 
     prediction = model.predict(df)
 
-    st.success(f"Predicted House Price: ${prediction[0]:,.2f}")
+    st.success(f"🏠 Predicted House Price: ${prediction[0]:,.2f}")
+
+# ---------------- About Section ----------------
+st.subheader("📌 About This Project")
+st.write("""
+- Machine Learning Model: Random Forest / Regression
+- Dataset: California Housing Dataset
+- Features: Location, income, population, rooms
+- Output: House price prediction
+""")
